@@ -1,5 +1,7 @@
 # Azure Deployment Guide — Project Pulse
 
+> **Note:** The Azure deployment described here has been retired. Credentials, tokens and account identifiers below are placeholders.
+
 This document covers the full Azure deployment setup for Project Pulse, including all resource details, configuration changes, and redeployment steps.
 
 ---
@@ -31,7 +33,7 @@ All resources are in the **`project-pulse-rg`** resource group.
 | Resource | Azure Service | Name | Location | Tier |
 |----------|--------------|------|----------|------|
 | Resource Group | Resource Group | `project-pulse-rg` | Central US | — |
-| Database Server | Azure SQL Server | `project-pulse-sql-tcu2026` | Central US | — |
+| Database Server | Azure SQL Server | `<your-sql-server>` | Central US | — |
 | Database | Azure SQL Database | `project-pulse` | Central US | Free |
 | App Service Plan | App Service Plan | `project-pulse-plan` | Central US | Basic B1 |
 | Backend API | App Service | `project-pulse-api-tcu2026` | Central US | Basic B1 |
@@ -50,10 +52,10 @@ All resources are in the **`project-pulse-rg`** resource group.
 ## Azure Account Details
 
 - **Subscription**: Azure for Students ($100 credit)
-- **Tenant**: Texas Christian University (`6e2d7d24-bbe9-43f7-a31f-fd753eb4d4aa`)
-- **Subscription ID**: `23f23b35-c19f-43a2-8cfe-770aae8bb39a`
+- **Tenant**: Texas Christian University (`<your-tenant-id>`)
+- **Subscription ID**: `<your-subscription-id>`
 - **Login**: TCU email (`@tcu.edu`)
-- **CLI login requires tenant flag**: `az login --tenant 6e2d7d24-bbe9-43f7-a31f-fd753eb4d4aa`
+- **CLI login requires tenant flag**: `az login --tenant <your-tenant-id>`
 
 ### TCU Policy Restrictions
 
@@ -68,29 +70,18 @@ The TCU Azure for Students subscription has policy restrictions:
 
 | Field | Value |
 |-------|-------|
-| Server | `project-pulse-sql-tcu2026.database.windows.net` |
+| Server | `<your-sql-server>.database.windows.net` |
 | Database | `project-pulse` |
-| Admin User | `pulseadmin` |
-| Password | `WebTech123` |
+| Admin User | set via `AZURE_SQL_USER` |
+| Password | set via `AZURE_SQL_PASSWORD` (never commit it) |
 | Port | `1433` |
-| Connection String | `jdbc:sqlserver://project-pulse-sql-tcu2026.database.windows.net:1433;database=project-pulse;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30;` |
+| Connection String | `jdbc:sqlserver://<your-sql-server>.database.windows.net:1433;database=project-pulse;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30;` |
 
 ---
 
 ## Production Login Credentials
 
-On first deploy, a `ProdDataInitializer` seeds the same accounts as the dev environment (only runs if the database is empty):
-
-| Role | Email | Password |
-|------|-------|----------|
-| Admin | `b.wei@abc.edu` | `123456` |
-| Instructor | `s.johnson@abc.edu` | `123456` |
-| Student | `j.smith@abc.edu` | `123456` |
-| Student | `e.davis@abc.edu` | `123456` |
-| Student | `m.brown@abc.edu` | `123456` |
-| Student | `s.wilson@abc.edu` | `123456` |
-| Student | `d.taylor@abc.edu` | `123456` |
-| Student | `l.anderson@abc.edu` | `123456` |
+On first deploy, a `ProdDataInitializer` seeded starter accounts (only if the database was empty). Those credentials are not documented here; the deployment has been retired.
 
 ---
 
@@ -101,8 +92,8 @@ These are set on the Azure App Service (`project-pulse-api-tcu2026`):
 | Variable | Value |
 |----------|-------|
 | `SPRING_PROFILES_ACTIVE` | `prod` |
-| `AZURE_SQL_USER` | `pulseadmin` |
-| `AZURE_SQL_PASSWORD` | `WebTech123` |
+| `AZURE_SQL_USER` | `<your-sql-admin-user>` |
+| `AZURE_SQL_PASSWORD` | `<your-sql-admin-password>` |
 | `FRONTEND_URL` | `https://nice-moss-0c4b98110.7.azurestaticapps.net` |
 
 To update these:
@@ -141,8 +132,8 @@ Production Spring Boot profile that connects to Azure SQL instead of MySQL:
 ```yaml
 spring:
   datasource:
-    url: jdbc:sqlserver://project-pulse-sql-tcu2026.database.windows.net:1433;database=project-pulse;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30;
-    username: ${AZURE_SQL_USER:pulseadmin}
+    url: jdbc:sqlserver://<your-sql-server>.database.windows.net:1433;database=project-pulse;encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30;
+    username: ${AZURE_SQL_USER}
     password: ${AZURE_SQL_PASSWORD}
     driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
   jpa:
@@ -211,7 +202,7 @@ Created in the build output folder for Vue Router SPA support:
 
 ```bash
 # 1. Login to Azure (only needed once per session)
-az login --tenant 6e2d7d24-bbe9-43f7-a31f-fd753eb4d4aa
+az login --tenant <your-tenant-id>
 
 # 2. Build the JAR
 cd backend
@@ -226,7 +217,7 @@ az webapp deploy --resource-group project-pulse-rg --name project-pulse-api-tcu2
 
 ### Frontend (after code changes)
 
-**Deployment Token:** `8b3598b586bedb76edd7ce21c4b17c3e071a4f034e2d1484593d22e5a20d81cc07-e6dcdc2a-9d94-4614-b654-0ce8160c978801024280c4b98110`
+**Deployment Token:** get it with `az staticwebapp secrets list` (see step 10 below); never commit it.
 
 ```bash
 # 1. Build
@@ -234,13 +225,13 @@ cd frontend
 npm run build
 
 # 2. Deploy
-swa deploy dist --deployment-token 8b3598b586bedb76edd7ce21c4b17c3e071a4f034e2d1484593d22e5a20d81cc07-e6dcdc2a-9d94-4614-b654-0ce8160c978801024280c4b98110 --env production
+swa deploy dist --deployment-token <deployment-token> --env production
 ```
 
 ### Full Redeploy (backend + frontend, single command)
 
 ```bash
-cd /Users/matt_staff/Desktop/Tcu\ computer\ science/Web\ Technologies/project-pulse-recreation/backend && ./mvnw clean package -DskipTests && az webapp deploy --resource-group project-pulse-rg --name project-pulse-api-tcu2026 --src-path target/project-pulse-0.0.1-SNAPSHOT.jar --type jar && cd /Users/matt_staff/Desktop/Tcu\ computer\ science/Web\ Technologies/project-pulse-recreation/frontend && npm run build && swa deploy dist --deployment-token 8b3598b586bedb76edd7ce21c4b17c3e071a4f034e2d1484593d22e5a20d81cc07-e6dcdc2a-9d94-4614-b654-0ce8160c978801024280c4b98110 --env production
+cd backend && ./mvnw clean package -DskipTests && az webapp deploy --resource-group project-pulse-rg --name project-pulse-api-tcu2026 --src-path target/project-pulse-0.0.1-SNAPSHOT.jar --type jar && cd ../frontend && npm run build && swa deploy dist --deployment-token <deployment-token> --env production
 ```
 
 ---
@@ -304,7 +295,7 @@ Covered by Azure for Students $100 credit (~7 months of usage).
 
 ```bash
 # 1. Login
-az login --tenant 6e2d7d24-bbe9-43f7-a31f-fd753eb4d4aa
+az login --tenant <your-tenant-id>
 
 # 2. Create resource group
 az group create --name project-pulse-rg --location centralus
@@ -313,7 +304,7 @@ az group create --name project-pulse-rg --location centralus
 #    Go to portal.azure.com > SQL databases > Create > SQL database (Free offer)
 #    - Resource group: project-pulse-rg
 #    - Database name: project-pulse
-#    - Server: create new (name: project-pulse-sql-tcu2026, admin: pulseadmin)
+#    - Server: create new (name: <your-sql-server>, admin: <your-sql-admin-user>)
 #    - Under Networking: enable "Allow Azure services" firewall rule
 
 # 4. Register web provider
@@ -326,7 +317,7 @@ az appservice plan create --name project-pulse-plan --resource-group project-pul
 az webapp create --resource-group project-pulse-rg --plan project-pulse-plan --name project-pulse-api-tcu2026 --runtime "JAVA:21-java21"
 
 # 7. Set environment variables
-az webapp config appsettings set --resource-group project-pulse-rg --name project-pulse-api-tcu2026 --settings SPRING_PROFILES_ACTIVE=prod AZURE_SQL_USER=pulseadmin AZURE_SQL_PASSWORD='WebTech123' FRONTEND_URL=https://YOUR-FRONTEND-URL.azurestaticapps.net
+az webapp config appsettings set --resource-group project-pulse-rg --name project-pulse-api-tcu2026 --settings SPRING_PROFILES_ACTIVE=prod AZURE_SQL_USER='<your-sql-admin-user>' AZURE_SQL_PASSWORD='<your-sql-admin-password>' FRONTEND_URL=https://YOUR-FRONTEND-URL.azurestaticapps.net
 
 # 8. Build and deploy backend
 cd backend

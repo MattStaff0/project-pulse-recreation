@@ -23,11 +23,13 @@ frontend/dist/
 # Azure deployment logs
 backend/logs/
 backend/logs.zip
+logs*.zip
 
 # MySQL data (if local)
 mysql_data/
 
 # Issues file
 issues.md
+ISSUES.md
 
 AGENTS.md
